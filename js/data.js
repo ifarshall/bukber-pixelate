@@ -8,67 +8,67 @@ const STALLS = [
   {
     id: 0,
     x: 230, y: 150, w: 190, h: 165,
-    name: 'Mie Gacoan', emoji: '🍜',
+    name: 'Hachi Grill', emoji: '🥩',
     color: 0xc0392b, roofColor: 0x922b21,
     dialog: [
-      'Selamat datang di Warung Mie Gacoan! 🍜',
-      'Mie kami level 0-8, ada yang pedes banget sampe nagis! 😂',
-      'Yuk bukber di sini bareng! Tempatnya asik, harganya oke!'
+      'Selamat datang di Hachi Grill! 🥩🔥',
+      'Nikmati All You Can Eat Japanese BBQ & Shabu-Shabu terbaik.',
+      'Daging premium kami siap bikin bukber kamu istimewa!'
     ]
   },
   {
     id: 1,
     x: 750, y: 150, w: 190, h: 165,
-    name: 'Sate Taichan', emoji: '🍡',
+    name: 'Sushi Tei', emoji: '🍣',
     color: 0xe67e22, roofColor: 0xca6f1e,
     dialog: [
-      'Sate Taichan Viral — yang paling hits di TikTok! 🍡',
-      'Bumbu taichan asli + sambal ekstra, wajib dicoba bro!',
-      'Bukber di sini dijamin kenyang dan seneng!'
+      'A Good Deal of Sushi — Sushi Tei! 🍣✨',
+      'Penyajian sushi premium dengan cita rasa otentik Jepang.',
+      'Cocok banget buat yang mau bukber sehat dan berkelas!'
     ]
   },
   {
     id: 2,
     x: 1300, y: 150, w: 190, h: 165,
-    name: 'Boba Kurma', emoji: '🧋',
+    name: 'Gyu-kaku', emoji: '🔥',
     color: 0x8e44ad, roofColor: 0x6c3483,
     dialog: [
-      'Boba Kurma — edisi spesial Ramadan! 🧋🌙',
-      'Perpaduan unik kurma manis + boba yang chewy banget.',
-      'Stock terbatas, order sekarang sebelum habis ya!'
+      'Japanese BBQ paling favorit — Gyu-kaku! 🔥🥩',
+      'Rasakan sensasi Yakiniku otentik dengan saus tare rahasia kami.',
+      'Bukber di sini pasti berkesan dan mengenyangkan!'
     ]
   },
   {
     id: 3,
     x: 230, y: 800, w: 190, h: 165,
-    name: 'Korean Fried Chicken', emoji: '🍗',
+    name: 'Seirock-ya', emoji: '🍜',
     color: 0xd4ac0d, roofColor: 0xb7950b,
     dialog: [
-      'Korean Fried Chicken — crispy level MAX! 🍗🔥',
-      'Saus gochujang pedas manis yang bikin nagih terus!',
-      'Pas banget buat menu berbuka bersama-sama!'
+      'Toripaitan Ramen no. 1 — Seirock-ya! 🍜🔥',
+      'Kuah kaldu ayam kental yang gurihnya sampai ke lidah.',
+      'Pilihan tepat untuk menghangatkan perut saat berbuka!'
     ]
   },
   {
     id: 4,
     x: 750, y: 800, w: 190, h: 165,
-    name: 'Kolak & Takjil', emoji: '🍮',
+    name: 'Pagi Sore', emoji: '🍛',
     color: 0x27ae60, roofColor: 0x1e8449,
     dialog: [
-      'Kolak Pisang Hangat + Es Tape + Aneka Takjil! 🍮',
-      'Menu berbuka klasik Indonesia yang selalu bikin kangen.',
-      'Semua homemade, fresh dari dapur, harga ramah di kantong!'
+      'Masakan Padang Istimewa — Pagi Sore! 🍛✨',
+      'Rendang dan Ayam Pop kami sudah melegenda sejak dulu.',
+      'Bukber kenyang dengan cita rasa Nusantara yang juara!'
     ]
   },
   {
     id: 5,
     x: 1300, y: 800, w: 190, h: 165,
-    name: 'Es Pisang Ijo', emoji: '🍨',
+    name: 'Remboelan', emoji: '🌿',
     color: 0x2980b9, roofColor: 0x1f618d,
     dialog: [
-      'Es Pisang Ijo Otentik khas Makassar hadir di sini! 🍨❄️',
-      'Dingin, manis, segar — the perfect buka puasa dessert!',
-      'Yuk mampir, dijamin kamu bakal ketagihan!'
+      'Remboelan — Indonesian Soul Food. 🌿🥘',
+      'Menyajikan aneka masakan rumahan Indonesia yang elegan.',
+      'Suasana hangat untuk momen bukber bersama keluarga.'
     ]
   }
 ];

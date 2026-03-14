@@ -9,11 +9,9 @@ class GameScene extends Phaser.Scene {
     this.load.image('maple_tree', 'assets/maple_tree.png');
     this.load.image('chest', 'assets/chest.png');
     this.load.image('water', 'assets/water.png');
-    
-    // 32x32 frames based on sips output (192x96 = 6x3, 128x96 = 4x3)
-    this.load.spritesheet('farm_walk', 'assets/farm_walk.png', { frameWidth: 32, frameHeight: 32 });
-    this.load.spritesheet('farm_idle', 'assets/farm_idle.png', { frameWidth: 32, frameHeight: 32 });
-    
+
+    // 32x32 frames for the main player (192x192 = 6x6 frames)
+    this.load.spritesheet('player', 'assets/player.png', { frameWidth: 32, frameHeight: 32 });
     // Cow is 128x96 (4x3 of 32x32)
     this.load.spritesheet('cow', 'assets/cow.png', { frameWidth: 32, frameHeight: 32 });
     // Chicken is 64x32 (2x1 of 32x32)
@@ -33,6 +31,7 @@ class GameScene extends Phaser.Scene {
     this.dialogTyping = false;
     this.wonGame = false;
     this.typingTimer = null;
+    this.lastDir = 'down'; // 'up', 'down', 'side'
 
     this.createMap();
     this.createStalls();
@@ -100,14 +99,27 @@ class GameScene extends Phaser.Scene {
         const ty = Math.random() * MapH;
         
         // Conditions to NOT spawn a tree:
-        // 1. On the main road
-        let isOnRoad = ty > 400 && ty < 600;
-        // 2. Near any stall (increased radius from 180 to 250 to ensure doors are clear)
-        let isNearStall = STALLS.some(s => Phaser.Math.Distance.Between(tx, ty, s.x, s.y) < 250);
-        // 3. Near spawn point
-        let isNearSpawn = Phaser.Math.Distance.Between(tx, ty, MapW / 2, 600) < 200;
+        // 1. On the main road (y: 430-570 approx)
+        let isOnRoad = ty > 410 && ty < 590;
+        // 2. Near any stall
+        let isNearStall = STALLS.some(s => {
+          const dx = Math.abs(tx - s.x);
+          const dy = Math.abs(ty - s.y);
+          return dx < 150 && dy < 150;
+        });
+        // 3. On the pathways to stalls
+        let isOnPath = STALLS.some(s => {
+          const dx = Math.abs(tx - s.x);
+          if (dx < 50) {
+            if (s.y < 500) return ty > s.y && ty < 550; // Pathway for top stalls
+            else return ty > 450 && ty < s.y + s.h; // Pathway for bottom stalls
+          }
+          return false;
+        });
+        // 4. Near spawn point
+        let isNearSpawn = Phaser.Math.Distance.Between(tx, ty, MapW / 2, 600) < 180;
         
-        if (isOnRoad || isNearStall || isNearSpawn) {
+        if (isOnRoad || isNearStall || isOnPath || isNearSpawn) {
           i--;
           continue; 
         }
@@ -120,14 +132,14 @@ class GameScene extends Phaser.Scene {
     // Create a river on the right side, far away from stalls
     const riverW = 160;
     this.add.tileSprite(MapW - 80, MapH/2, riverW, MapH, 'water').setOrigin(0.5).setDepth(0);
-    // Add collision for the river
     const riverBody = this.add.rectangle(MapW - 80, MapH/2, riverW, MapH);
     this.physics.add.existing(riverBody, true);
     this.waterBodies.add(riverBody);
     
-    // A pond on the bottom-left, away from stalls (stall 3 is at y:800, so pond at y:1050)
-    this.add.tileSprite(200, 1050, 350, 250, 'water').setOrigin(0.5).setDepth(0);
-    const pondBody = this.add.rectangle(200, 1050, 350, 250);
+    // A pond on the bottom-left, safely away from any stall or door
+    // Stall 3 is at x:230, y:800. Let's move pond further away.
+    this.add.tileSprite(180, 1150, 400, 200, 'water').setOrigin(0.5).setDepth(0);
+    const pondBody = this.add.rectangle(180, 1150, 400, 200);
     this.physics.add.existing(pondBody, true);
     this.waterBodies.add(pondBody);
   }
@@ -217,23 +229,22 @@ class GameScene extends Phaser.Scene {
 
   // ─────────────────── PLAYER ───────────────────
   createPlayer() {
-    this.player = this.physics.add.sprite(MapW / 2, 600, 'farm_idle');
+    this.player = this.physics.add.sprite(MapW / 2, 600, 'player');
     this.player.setCollideWorldBounds(true);
     this.player.setScale(1.8).setOrigin(0.5, 0.8);
     this.player.body.setSize(18, 14).setOffset(7, 18);
 
-    // Create animations for farm character
-    // farm_walk and farm_idle frames are organized strangely in farm_RPG_free:
-    // walk: 0-3 (down), 4-7 (right), 8-11 (up), 12-15 (left)
-    // idle: 0-3 (down), 4-7 (right), 8-11 (up), 12-15 (left)
-    if (!this.anims.exists('walk-down')) {
-      this.anims.create({ key: 'walk-down', frames: this.anims.generateFrameNumbers('farm_walk', { start: 0, end: 3 }), frameRate: 8, repeat: -1 });
-      this.anims.create({ key: 'walk-side', frames: this.anims.generateFrameNumbers('farm_walk', { start: 4, end: 7 }), frameRate: 8, repeat: -1 });
-      this.anims.create({ key: 'walk-up', frames: this.anims.generateFrameNumbers('farm_walk', { start: 8, end: 11 }), frameRate: 8, repeat: -1 });
-      this.anims.create({ key: 'idle-down', frames: this.anims.generateFrameNumbers('farm_idle', { start: 0, end: 3 }), frameRate: 4, repeat: -1 });
-      this.anims.create({ key: 'idle-side', frames: this.anims.generateFrameNumbers('farm_idle', { start: 4, end: 7 }), frameRate: 4, repeat: -1 });
-      this.anims.create({ key: 'idle-up', frames: this.anims.generateFrameNumbers('farm_idle', { start: 8, end: 11 }), frameRate: 4, repeat: -1 });
+    // Create animations for player character (Row based, 6 frames each)
+    if (!this.anims.exists('idle-down')) {
+      this.anims.create({ key: 'idle-down',  frames: this.anims.generateFrameNumbers('player', { start: 0,  end: 5  }), frameRate: 6, repeat: -1 });
+      this.anims.create({ key: 'idle-side',  frames: this.anims.generateFrameNumbers('player', { start: 6,  end: 11 }), frameRate: 6, repeat: -1 });
+      this.anims.create({ key: 'idle-up',    frames: this.anims.generateFrameNumbers('player', { start: 12, end: 17 }), frameRate: 6, repeat: -1 });
+      this.anims.create({ key: 'walk-down',  frames: this.anims.generateFrameNumbers('player', { start: 18, end: 23 }), frameRate: 8, repeat: -1 });
+      this.anims.create({ key: 'walk-side',  frames: this.anims.generateFrameNumbers('player', { start: 24, end: 29 }), frameRate: 8, repeat: -1 });
+      this.anims.create({ key: 'walk-up',    frames: this.anims.generateFrameNumbers('player', { start: 30, end: 35 }), frameRate: 8, repeat: -1 });
     }
+
+    this.player.play('idle-down');
 
     this.player.play('idle-down');
 
@@ -271,7 +282,9 @@ class GameScene extends Phaser.Scene {
     this.uiContainer = this.add.container(0, 0).setDepth(D);
 
     // ── Dialog box ──
-    const dbY = H - 170;
+    // On touch/mobile devices, lift the dialog above the virtual controls
+    const isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+    const dbY = isTouch ? H - 330 : H - 170;
     this.dialogBg = this.add.graphics().setVisible(false);
     this.dialogBg.fillStyle(0x0d0d28, 0.93);
     this.dialogBg.fillRoundedRect(28, dbY, W - 56, 138, 14);
@@ -347,7 +360,7 @@ class GameScene extends Phaser.Scene {
 
     if (this.dialogOpen) {
       this.player.setVelocity(0, 0);
-      this.player.play('idle-down', true);
+      this.player.play('idle-' + this.lastDir, true);
       return;
     }
     this.handleMovement();
@@ -371,10 +384,12 @@ class GameScene extends Phaser.Scene {
       this.player.setVelocityX(ti.x < -DEAD ? ti.x * v : -v);
       this.player.setFlipX(true);
       movingX = true;
+      this.lastDir = 'side';
     } else if (goRight) {
       this.player.setVelocityX(ti.x > DEAD ? ti.x * v : v);
       this.player.setFlipX(false);
       movingX = true;
+      this.lastDir = 'side';
     } else {
       this.player.setVelocityX(0);
     }
@@ -382,19 +397,21 @@ class GameScene extends Phaser.Scene {
     if (goUp) {
       this.player.setVelocityY(ti.y < -DEAD ? ti.y * v : -v);
       movingY = true;
+      if (!movingX) this.lastDir = 'up';
     } else if (goDown) {
       this.player.setVelocityY(ti.y > DEAD ? ti.y * v : v);
       movingY = true;
+      if (!movingX) this.lastDir = 'down';
     } else {
       this.player.setVelocityY(0);
     }
 
     if (movingX || movingY) {
       if (movingY && this.player.body.velocity.y < 0) this.player.play('walk-up', true);
-      else if (movingY) this.player.play('walk-down', true);
+      else if (movingY && this.player.body.velocity.y > 0) this.player.play('walk-down', true);
       else this.player.play('walk-side', true);
     } else {
-      this.player.play('idle-down', true);
+      this.player.play('idle-' + this.lastDir, true);
     }
 
     this.shadow.setPosition(this.player.x, this.player.y);
@@ -601,12 +618,16 @@ class GameScene extends Phaser.Scene {
     this.dialogNameTxt.setVisible(false);
     this.dialogBodyTxt.setVisible(false);
     this.dialogNext.setVisible(false);
-    this.dialogStall = null;
+    this.dialogChoicesContainer.setVisible(false);
+    
     if (this.typingTimer) { this.typingTimer.destroy(); this.typingTimer = null; }
 
-    if (this.visited.size >= 6 && !this.wonGame) {
+    // Win check: If closed dialog with girl and we already found food
+    if (this.dialogTarget && this.dialogTarget.type === 'girl' && this.questState === 'FOOD_FOUND' && !this.wonGame) {
       this.time.delayedCall(600, () => this.showWin());
     }
+    
+    this.dialogTarget = null;
   }
 
   // ─────────────────── WIN ───────────────────
@@ -620,44 +641,66 @@ class GameScene extends Phaser.Scene {
     this.winModalContainer = this.add.container(0, 0).setDepth(9001);
     this.cameras.main.ignore(this.winModalContainer); // Main camera ignores it
 
-    // Backdrop
+    // Backdrop with a gradient or overlay
     const bd = this.add.graphics();
-    bd.fillStyle(0x000000, 0.82); bd.fillRect(0, 0, W, H);
+    bd.fillStyle(0x000000, 0.88); bd.fillRect(0, 0, W, H);
+    
+    // Some floating heart icons for "Happy Ending"
+    for (let i = 0; i < 20; i++) {
+        const h = this.add.text(Math.random() * W, Math.random() * H, '❤️', { fontSize: '24px' }).setAlpha(0.4);
+        this.winModalContainer.add(h);
+        this.tweens.add({
+            targets: h, y: '-=100', alpha: 0, duration: 2000 + Math.random() * 2000, repeat: -1, delay: Math.random() * 2000
+        });
+    }
 
     // Card
     const cd = this.add.graphics();
-    cd.fillStyle(0x0d0d28); cd.fillRoundedRect(cx - 290, cy - 175, 580, 350, 22);
-    cd.lineStyle(3, 0xffd700, 0.9); cd.strokeRoundedRect(cx - 290, cy - 175, 580, 350, 22);
+    cd.fillStyle(0x1a1a40); cd.fillRoundedRect(cx - 300, cy - 200, 600, 400, 24);
+    cd.lineStyle(4, 0xffd700, 1); cd.strokeRoundedRect(cx - 300, cy - 200, 600, 400, 24);
 
     this.winModalContainer.add([bd, cd]);
 
     // Confetti burst
     this.launchConfetti();
 
-    const t1 = this.add.text(cx, cy - 140, '🎊', { fontSize: '72px' }).setOrigin(0.5);
-    const t2 = this.add.text(cx, cy - 60, 'Quest Berhasil Terselesaikan!', {
-      fontSize: '22px', fontFamily: 'Georgia', color: '#ffd700', fontStyle: 'bold'
+    const tExtra = this.add.text(cx, cy - 230, '✨ TAMAT ✨', { 
+        fontSize: '48px', fontFamily: 'Georgia', color: '#ffd700', fontStyle: 'bold',
+        stroke: '#000', strokeThickness: 6
     }).setOrigin(0.5);
 
-    const t3 = this.add.text(cx, cy - 10,
-      `Akhirnya kamu sukses bukber dengan si cewek di\n${this.bookedStall.name}! 🌙✨\n\nSelamat menikmati hidangan berbuka.\nTerima kasih sudah main!`,
+    const t1 = this.add.text(cx, cy - 140, '🎊', { fontSize: '80px' }).setOrigin(0.5);
+    const t2 = this.add.text(cx, cy - 60, 'Misi Buka Puasa Berhasil!', {
+      fontSize: '28px', fontFamily: 'Georgia', color: '#ffd700', fontStyle: 'bold'
+    }).setOrigin(0.5);
+
+    const t3 = this.add.text(cx, cy + 20,
+      `Horeee! Akhirnya kamu sukses mengajak\nsi cewek bukber di ${this.bookedStall.name}! 🌙✨\n\nDia terlihat sangat bahagia sekarang.\nSelamat menikmati hidangan berbuka!`,
       {
-        fontSize: '17px', fontFamily: 'Arial', color: '#ecf0f1',
-        align: 'center', lineSpacing: 8
+        fontSize: '18px', fontFamily: 'Arial', color: '#ffffff',
+        align: 'center', lineSpacing: 10
       }
     ).setOrigin(0.5);
 
     // Restart button
-    const rb = this.add.text(cx, cy + 90, '  Main lagi 🔄  ', {
-      fontSize: '15px', fontFamily: 'Arial', color: '#0d0d28',
-      backgroundColor: '#ffd700', padding: { x: 14, y: 8 }, fontStyle: 'bold'
-    }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+    const rb = this.add.container(cx, cy + 130);
+    const rbBg = this.add.graphics();
+    rbBg.fillStyle(0xffd700); rbBg.fillRoundedRect(-100, -25, 200, 50, 10);
+    const rbTxt = this.add.text(0, 0, 'Main Lagi 🔄', {
+      fontSize: '20px', fontFamily: 'Arial', color: '#0d0d28', fontStyle: 'bold'
+    }).setOrigin(0.5);
     
-    rb.on('pointerdown', () => this.scene.start('Title'));
-    rb.on('pointerover', () => rb.setScale(1.07));
+    rb.add([rbBg, rbTxt]);
+    rb.setSize(200, 50).setInteractive({ useHandCursor: true });
+    
+    rb.on('pointerdown', () => {
+        // Stop current scene and go to Title
+        window.location.reload(); // Simple reload to reset everything
+    });
+    rb.on('pointerover', () => rb.setScale(1.1));
     rb.on('pointerout', () => rb.setScale(1));
 
-    this.winModalContainer.add([t1, t2, t3, rb]);
+    this.winModalContainer.add([tExtra, t1, t2, t3, rb]);
   }
 
   // ─────────────────── CONFETTI ───────────────────
