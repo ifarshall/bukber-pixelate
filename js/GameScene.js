@@ -338,6 +338,13 @@ class GameScene extends Phaser.Scene {
 
   // ─────────────────── UPDATE ───────────────────
   update() {
+    // Poll touch interact button (fires once per tap)
+    const ti = (typeof window.touchInput !== 'undefined') ? window.touchInput : {};
+    if (ti.interact && !this._wasInteractTouch) {
+      this.handleInteract();
+    }
+    this._wasInteractTouch = !!ti.interact;
+
     if (this.dialogOpen) {
       this.player.setVelocity(0, 0);
       this.player.play('idle-down', true);
@@ -351,23 +358,32 @@ class GameScene extends Phaser.Scene {
     const v = 160;
     let movingX = false, movingY = false;
 
-    if (this.cursors.left.isDown || this.keyA.isDown) {
-      this.player.setVelocityX(-v);
+    // Support both keyboard and virtual joystick
+    const ti = (typeof window.touchInput !== 'undefined') ? window.touchInput : { x: 0, y: 0 };
+    const DEAD = 0.2; // dead zone
+
+    const goLeft  = this.cursors.left.isDown  || this.keyA.isDown || ti.x < -DEAD;
+    const goRight = this.cursors.right.isDown || this.keyD.isDown || ti.x >  DEAD;
+    const goUp    = this.cursors.up.isDown    || this.keyW.isDown || ti.y < -DEAD;
+    const goDown  = this.cursors.down.isDown  || this.keyS.isDown || ti.y >  DEAD;
+
+    if (goLeft) {
+      this.player.setVelocityX(ti.x < -DEAD ? ti.x * v : -v);
       this.player.setFlipX(true);
       movingX = true;
-    } else if (this.cursors.right.isDown || this.keyD.isDown) {
-      this.player.setVelocityX(v);
+    } else if (goRight) {
+      this.player.setVelocityX(ti.x > DEAD ? ti.x * v : v);
       this.player.setFlipX(false);
       movingX = true;
     } else {
       this.player.setVelocityX(0);
     }
 
-    if (this.cursors.up.isDown || this.keyW.isDown) {
-      this.player.setVelocityY(-v);
+    if (goUp) {
+      this.player.setVelocityY(ti.y < -DEAD ? ti.y * v : -v);
       movingY = true;
-    } else if (this.cursors.down.isDown || this.keyS.isDown) {
-      this.player.setVelocityY(v);
+    } else if (goDown) {
+      this.player.setVelocityY(ti.y > DEAD ? ti.y * v : v);
       movingY = true;
     } else {
       this.player.setVelocityY(0);

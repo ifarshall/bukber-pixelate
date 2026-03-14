@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
   <title>Bukber Quest 🌙</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -10,20 +10,169 @@
       background: #0a0118;
       display: flex; align-items: center; justify-content: center;
       height: 100vh; overflow: hidden;
+      touch-action: none;
     }
     #game canvas {
       display: block;
       image-rendering: pixelated;
       image-rendering: crisp-edges;
     }
+
+    /* ── Mobile Controls ── */
+    #mobile-controls {
+      display: none; /* shown via JS if touch device */
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    /* Joystick */
+    #joystick-area {
+      position: absolute;
+      bottom: 24px; left: 24px;
+      width: 120px; height: 120px;
+      pointer-events: all;
+      touch-action: none;
+    }
+    #joystick-base {
+      width: 120px; height: 120px;
+      border-radius: 50%;
+      background: rgba(255,215,0,0.12);
+      border: 2.5px solid rgba(255,215,0,0.4);
+      position: absolute;
+    }
+    #joystick-knob {
+      width: 50px; height: 50px;
+      border-radius: 50%;
+      background: rgba(255,215,0,0.6);
+      border: 2px solid rgba(255,215,0,0.9);
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      transition: none;
+    }
+
+    /* Interact button */
+    #btn-interact {
+      position: absolute;
+      bottom: 40px; right: 36px;
+      width: 72px; height: 72px;
+      border-radius: 50%;
+      background: rgba(255,215,0,0.15);
+      border: 2.5px solid rgba(255,215,0,0.6);
+      color: #ffd700;
+      font-size: 14px;
+      font-family: Arial, sans-serif;
+      font-weight: bold;
+      display: flex; align-items: center; justify-content: center;
+      pointer-events: all;
+      touch-action: none;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: background 0.1s;
+    }
+    #btn-interact:active { background: rgba(255,215,0,0.45); }
   </style>
 </head>
 <body>
   <div id="game"></div>
+
+  <!-- Mobile virtual controls -->
+  <div id="mobile-controls">
+    <div id="joystick-area">
+      <div id="joystick-base"></div>
+      <div id="joystick-knob"></div>
+    </div>
+    <div id="btn-interact">[ E ]<br>Bicara</div>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/phaser@3.88.0/dist/phaser.min.js"></script>
   <script src="js/data.js"></script>
   <script src="js/TitleScene.js"></script>
   <script src="js/GameScene.js"></script>
   <script src="js/main.js"></script>
+
+  <script>
+    // ── Touch / Mobile Controls ──
+    // Expose a global touch state the game can read each frame
+    window.touchInput = { x: 0, y: 0, interact: false };
+
+    const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+
+    if (isTouchDevice) {
+      document.getElementById('mobile-controls').style.display = 'block';
+    }
+
+    // Joystick
+    const joystickArea = document.getElementById('joystick-area');
+    const knob = document.getElementById('joystick-knob');
+    const BASE_R = 60; // radius of base
+    const KNOB_MAX = 40; // max knob offset
+
+    let joystickActive = false;
+    let joystickId = null;
+    let baseX = 0, baseY = 0;
+
+    joystickArea.addEventListener('touchstart', e => {
+      e.preventDefault();
+      const t = e.changedTouches[0];
+      joystickActive = true;
+      joystickId = t.identifier;
+      const rect = joystickArea.getBoundingClientRect();
+      baseX = rect.left + BASE_R;
+      baseY = rect.top + BASE_R;
+    }, { passive: false });
+
+    window.addEventListener('touchmove', e => {
+      if (!joystickActive) return;
+      for (let t of e.changedTouches) {
+        if (t.identifier !== joystickId) continue;
+        e.preventDefault();
+        const dx = t.clientX - baseX;
+        const dy = t.clientY - baseY;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        const clamp = Math.min(dist, KNOB_MAX);
+        const angle = Math.atan2(dy, dx);
+        const kx = Math.cos(angle) * clamp;
+        const ky = Math.sin(angle) * clamp;
+
+        knob.style.left = (BASE_R + kx - 25) + 'px';
+        knob.style.top = (BASE_R + ky - 25) + 'px';
+
+        // Normalise to -1..1
+        window.touchInput.x = kx / KNOB_MAX;
+        window.touchInput.y = ky / KNOB_MAX;
+      }
+    }, { passive: false });
+
+    function resetJoystick() {
+      joystickActive = false;
+      joystickId = null;
+      knob.style.left = '35px';
+      knob.style.top = '35px';
+      window.touchInput.x = 0;
+      window.touchInput.y = 0;
+    }
+
+    window.addEventListener('touchend', e => {
+      for (let t of e.changedTouches) {
+        if (t.identifier === joystickId) resetJoystick();
+      }
+    });
+    window.addEventListener('touchcancel', resetJoystick);
+
+    // Interact button
+    const btnInteract = document.getElementById('btn-interact');
+    btnInteract.addEventListener('touchstart', e => {
+      e.preventDefault();
+      window.touchInput.interact = true;
+    }, { passive: false });
+    btnInteract.addEventListener('touchend', e => {
+      e.preventDefault();
+      window.touchInput.interact = false;
+    }, { passive: false });
+  </script>
 </body>
 </html>
+
